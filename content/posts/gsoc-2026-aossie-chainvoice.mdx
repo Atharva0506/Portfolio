@@ -1,0 +1,140 @@
+---
+title: "What I Shipped in Google Summer of Code 2026 at AOSSIE"
+summary: "I completed Google Summer of Code 2026 with AOSSIE and Stability Nexus. Over 22 weeks I rebuilt Chainvoice's privacy layer, built an encrypted relay when our messaging network stopped working, and shipped Chainvoice v2.0.0 to mainnet. Here is what happened, week by week, and what I'd tell the next contributor."
+tags: ["GSoC", "Open Source", "AOSSIE", "Web3", "Security", "Career"]
+keywords:
+  - google summer of code 2026 experience
+  - gsoc aossie stability nexus
+  - chainvoice gsoc project
+  - gsoc large project 350 hours
+  - ecies encryption dapp
+  - open source contributor story
+image: /images/posts/gsoc-2026-aossie.jpg
+author: 'Atharva Naik'
+publishedAt: '2026-11-12'
+relatedPosts:
+  - building-thrubox-encrypted-relay-server
+  - ethereum-smart-contract-go-solidity
+---
+
+On November 2, 2026, my Google Summer of Code project with **AOSSIE** ended, and a week later
+Google confirmed it: I passed both mentor evaluations and completed the program. It was a
+*large* project (350 hours over 22 weeks, from May 25 to November 2), and it ended with four
+releases and a mainnet launch.
+
+This post covers what I worked on, how the plan changed halfway through, and what I learned.
+If you just want the list of PRs, it's in my
+[final report](https://github.com/Atharva0506/Atharva0506/tree/main/GSoC-2026).
+
+## The project: Chainvoice
+
+[Chainvoice](https://chainvoice.stability.nexus/) is an open-source invoicing app from Stability
+Nexus, part of the AOSSIE community. A business sends an invoice to a client's wallet address,
+and the client pays it on-chain in the native coin or any ERC-20 token.
+
+Invoices are private by nature: names, emails, line items and amounts. Chainvoice used Lit
+Protocol to encrypt them, and Lit's network had shut down. So when I started, creating and
+opening invoices was broken for real users. Once Lit was removed, the invoice details went
+on-chain as plain base64, readable by anyone. My job was to fix privacy properly and get
+Chainvoice to a release.
+
+## How the 22 weeks went
+
+| Weeks | What happened |
+|:-:|---|
+| 1–2 | Built invoice backup as a standalone library, not code inside Chainvoice, so other projects can reuse it. Set up PR preview environments so mentors could click through changes instead of building them locally. |
+| 3–5 | Removed Lit Protocol. Added ECIES encryption in the browser, an on-chain public-key registry, and cut on-chain invoice data to a 32-byte hash. Delivery went over Waku. |
+| 6–7 | Waku started rate-limiting our requests and frontend work stalled. We pivoted to a relay of our own. |
+| 8–12 | Built **ThruBox** (a Go relay server and a TypeScript SDK), published both, and wired ThruBox into Chainvoice. |
+| 13–17 | Product work: share invoices by link or QR code, sender onboarding, a new dashboard, one-command Docker setup. |
+| 18–22 | Security review, contract hardening, a pre-launch audit, mainnet deployment, and four releases. |
+
+## The privacy rebuild
+
+The design I ended up with has four steps:
+
+1. The sender's browser encrypts the invoice for the recipient's public key with **ECIES**
+   (secp256k1 + AES-256-GCM).
+2. The smart contract stores the parties, amount, token and a `bytes32` hash of the details.
+   Nothing readable.
+3. The ciphertext goes to the recipient's mailbox on a relay.
+4. The recipient decrypts it, recomputes the hash, and only trusts it if it matches the chain.
+
+The fourth step matters more than it looks. A malicious sender can't show the recipient one
+amount and charge another, because the pages display and pay **on-chain values**, never the
+payload.
+
+Two details I'm glad we caught. First, users derive their messaging key by signing a message
+with their wallet. If that message is the same everywhere, a lookalike site can ask for the
+same signature and decrypt your invoices. The message now names the site's origin and your
+address ([#238](https://github.com/StabilityNexus/Chainvoice/pull/238)). Second, a payload can
+match its hash and still be malformed (a name that is a number, say). That crashed the
+recipient's page every time it loaded. Now the shape is validated and every dashboard section
+has an error boundary ([#307](https://github.com/StabilityNexus/Chainvoice/pull/307)).
+
+## The pivot: from Waku to ThruBox
+
+Around week six, Waku, the peer-to-peer network we used for delivery, started rate-limiting
+the requests Chainvoice made. I opened a ticket with the Waku team, but it couldn't be fixed
+in time, and the rest of the plan depended on delivery working.
+
+So we changed course. With my mentors I designed **ThruBox**: a small, self-hostable relay
+that stores and forwards encrypted blobs and never sees plaintext. It is one Go binary with
+embedded SQLite, plus a TypeScript SDK. It was my first real Go project. I wrote a separate
+post on how it's built:
+[Building ThruBox: a dumb, encrypted mailbox relay](/posts/building-thrubox-encrypted-relay-server).
+
+The trade-off was clear: a dependency we didn't control was blocking us. Replacing it was
+more work up front, but it gave the project a relay we could test, run locally with
+`docker compose up`, and self-host.
+
+## Getting to mainnet
+
+The last five weeks were about making it safe to release.
+
+- **Contracts:** ERC-20 payments go through OpenZeppelin's `SafeERC20`, and the contract checks
+  how much the issuer actually received, so tokens like USDT work and fee-on-transfer tokens
+  can't short-pay an invoice. Slither now runs in CI.
+- **Audits:** a full QA and security pass before launch found **five launch blockers**. All five
+  were fixed before release. A peer audit from another contributor added more findings, which
+  we fixed too, and both audit reports and their remediation reports are in the repos.
+- **Release:** Chainvoice v2.0.0 is live on **Base and Polygon mainnet**, from the same commit,
+  verified on Sourcify, with testnet deployments on Sepolia, Ethereum Classic Mordor and Polygon
+  Amoy.
+
+## By the numbers
+
+| | |
+|---|---|
+| Merged pull requests | **135** across Chainvoice, ThruBox-Server, ThruBox-Client and IndexedDB-Import-Export |
+| Pull requests reviewed | **67** in those repos, plus 19 in WalletLink, StablePay and Fate |
+| Releases | Chainvoice v2.0.0 · ThruBox-Server v1.0.0 · ThruBox-Client v1.1.0 · idb-backup v1.1.0 |
+| Published | [`@aossie-org/thrubox-client`](https://www.npmjs.com/package/@aossie-org/thrubox-client) and [`@aossie-org/idb-backup`](https://www.npmjs.com/package/@aossie-org/idb-backup) on npm, the relay image on GHCR |
+| Frontend | JS bundle 38% smaller after lazy-loading the export, share and scan libraries |
+
+## What I'd tell the next GSoC contributor
+
+1. **Don't let one dependency hold the project hostage.** If something outside your control
+   blocks you for more than a week, design the way around it, even if that's more work.
+2. **Build the reusable piece as its own package.** The backup library and ThruBox are both
+   usable by other projects because they started as separate repos, with their own tests and
+   release pipelines.
+3. **Make review cheap.** Review time was the biggest slowdown. Small PRs, a clear description
+   with before and after, and a preview link got changes reviewed faster than anything else.
+4. **Audit before you launch, not after.** The bugs we found in the audit were exactly the
+   kind real users would have found for us.
+
+## What's next
+
+I've stayed on at AOSSIE as a volunteer **maintainer of ThruBox and the backup library, and as
+a project mentor**. The next steps for ThruBox are running it on more than one relay for
+redundancy and using it as the transport for other Stability Nexus apps.
+
+Thank you to my mentors, Bruno Woltzenlogel Paleo, Yogesh Agrawal, Karan Kumar Kumawat, Aditya
+Bhattad and Aditya Gupta, for the reviews and the patience, especially during the pivot and the
+mainnet launch. Thanks also to everyone in the AOSSIE and Stability Nexus community whose PRs
+went into v2.0.0.
+
+If you're hiring for backend or AI work, or want help shipping an open-source project,
+[get in touch](/contact). The full case study is on the
+[Chainvoice project page](/projects/chainvoice).

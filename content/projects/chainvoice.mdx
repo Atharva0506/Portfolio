@@ -1,0 +1,102 @@
+---
+title: Chainvoice v2 – Private On-Chain Invoicing (GSoC 2026)
+summary: How I rebuilt Chainvoice's privacy layer during Google Summer of Code 2026, with in-browser ECIES encryption, a 32-byte on-chain commitment and encrypted delivery over ThruBox, and shipped v2.0.0 to Base and Polygon mainnet.
+keywords:
+  - chainvoice gsoc 2026
+  - private on-chain invoicing
+  - ecies encryption in the browser
+  - aossie stability nexus
+  - solidity invoice contract
+  - base polygon mainnet dapp
+author: 'Atharva Naik'
+publishedAt: '2026-11-20'
+techStack:
+  - React + Vite
+  - Solidity + Foundry
+  - ECIES (secp256k1 + AES-256-GCM)
+  - Wagmi / Viem
+  - IndexedDB
+  - GitHub Actions
+relatedProjects:
+  - thrubox
+  - news-app
+---
+
+[Chainvoice](https://chainvoice.stability.nexus/) is an open-source invoicing dApp from
+[Stability Nexus](https://stability.nexus) (part of [AOSSIE](https://aossie.org)). A business
+sends an invoice to a wallet address, and the client pays it on-chain in the native coin or
+any ERC-20 token. I worked on it as a **Google Summer of Code 2026** contributor, from May 25
+to November 2, 2026, and completed the program.
+
+## The problem
+
+Chainvoice relied on Lit Protocol to keep invoice details private. When Lit's network shut
+down, invoice creation and rendering broke for real users. Once Lit was removed, invoice
+payloads were written to the chain as plain base64, readable by anyone with an RPC endpoint.
+Invoices carry names, emails, line items and amounts, so that had to change.
+
+## What I built
+
+1. **Encryption in the browser.** The sender's browser encrypts the invoice details for the
+   recipient's public key with ECIES (secp256k1 + AES-256-GCM). Keys are derived from a wallet
+   signature whose message names the site's origin and the address, so a lookalike site can't
+   derive the same key ([#238](https://github.com/StabilityNexus/Chainvoice/pull/238)).
+2. **Only a hash on-chain.** The contract stores the parties, amount, token and a `bytes32`
+   hash of the details. Recipients recompute the hash and reject anything that doesn't match
+   ([#169](https://github.com/StabilityNexus/Chainvoice/pull/169),
+   [#195](https://github.com/StabilityNexus/Chainvoice/pull/195)).
+3. **Encrypted delivery.** The ciphertext goes to the recipient's mailbox on
+   [ThruBox](/projects/thrubox), a relay I built when Waku's rate limiting blocked delivery.
+4. **Local storage and backup.** Invoices are cached in IndexedDB and can be exported and
+   imported with [`@aossie-org/idb-backup`](https://www.npmjs.com/package/@aossie-org/idb-backup),
+   a library I built for this so other projects can reuse it.
+
+```mermaid
+graph LR
+    S[Sender's browser<br/>ECIES encrypt] -->|bytes32 hash| C[(Chainvoice contract)]
+    S -->|ciphertext| R[ThruBox relay]
+    R -->|poll| P[Recipient's browser<br/>decrypt + verify hash]
+    C -->|on-chain values| P
+    P -->|pay ETH / ERC-20| C
+```
+
+## Hardening before mainnet
+
+- **Token payments:** ERC-20 payments go through OpenZeppelin `SafeERC20`, and the contract
+  checks how much the issuer actually received. USDT-style tokens can now be paid, and
+  fee-on-transfer tokens can no longer short-pay an invoice
+  ([#228](https://github.com/StabilityNexus/Chainvoice/pull/228)).
+- **Pages show what's on-chain:** amounts and tokens are shown and paid from verified
+  on-chain values, never from the payload
+  ([#247](https://github.com/StabilityNexus/Chainvoice/pull/247),
+  [#317](https://github.com/StabilityNexus/Chainvoice/pull/317)).
+- **Static analysis in CI:** Slither runs in CI, with tests for the reentrancy guards
+  ([#242](https://github.com/StabilityNexus/Chainvoice/pull/242),
+  [#245](https://github.com/StabilityNexus/Chainvoice/pull/245)).
+- **Audits:** a QA and security audit before launch found five blockers, including a malformed
+  payload that could crash a recipient's page for good. All five were fixed before release, and
+  the peer-audit findings were addressed too
+  ([#307](https://github.com/StabilityNexus/Chainvoice/pull/307),
+  [#335](https://github.com/StabilityNexus/Chainvoice/pull/335)).
+
+## Product work
+
+Batch invoicing (up to 50 invoices in one transaction), sharing an invoice by link, QR code or
+file, export to JSON, CSV and PDF, a settings page with first-run onboarding, a compact
+dashboard, and WalletLink in place of RainbowKit/WalletConnect. Lazy loading the export, share
+and scan libraries cut the JS bundle by 38%.
+
+## Results
+
+| | |
+|---|---|
+| Release | [Chainvoice v2.0.0](https://github.com/StabilityNexus/Chainvoice/releases/tag/v2.0.0) |
+| Mainnet | Base and Polygon, same address, verified on Sourcify ([#342](https://github.com/StabilityNexus/Chainvoice/pull/342)) |
+| Testnets | Ethereum Sepolia, Ethereum Classic Mordor, Polygon Amoy |
+| Pull requests | 135 merged and 67 reviewed across Chainvoice, ThruBox-Server, ThruBox-Client and IndexedDB-Import-Export |
+| Libraries | `@aossie-org/thrubox-client` and `@aossie-org/idb-backup` on npm |
+
+The full list of PRs is in my
+[GSoC 2026 final report](https://github.com/Atharva0506/Atharva0506/tree/main/GSoC-2026), and
+there is a [demo video](https://youtu.be/qPf2dYDTTSM). I wrote about the experience in
+[What I shipped in Google Summer of Code 2026](/posts/gsoc-2026-aossie-chainvoice).

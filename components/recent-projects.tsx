@@ -4,10 +4,14 @@ import Projects from '@/components/projects'
 
 export default function RecentProjects() {
   return (
-    <section className='pb-24'>
+    <section id='work' className='scroll-mt-28 pb-24'>
       <div>
-        <h2 className='title mb-12'>Projects</h2>
-        <Projects projects={projects.slice(0, 2)} />
+        <h2 className='title mb-3'>Selected Work</h2>
+        <p className='mb-12 text-muted-foreground'>
+          What I built, my role on it, and results you can check in the repo or
+          the live app.
+        </p>
+        <Projects projects={projects.slice(0, 4)} compact />
 
         <Link
           href='/projects'

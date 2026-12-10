@@ -30,7 +30,7 @@ const TERMINAL_LINES: TerminalLine[] = [
   },
   {
     type: 'output',
-    content: 'AI Full Stack Developer',
+    content: 'Backend & AI Engineer',
     className: 'text-zinc-400'
   },
   { type: 'blank', content: '' },
@@ -57,7 +57,7 @@ const TERMINAL_LINES: TerminalLine[] = [
   },
   {
     type: 'output',
-    content: '  "payments":"Solana"',
+    content: '  "relay":   "Go"',
     className: 'text-violet-400'
   },
   {
@@ -79,12 +79,12 @@ const TERMINAL_LINES: TerminalLine[] = [
   },
   {
     type: 'output',
-    content: "● GSoC '26 @ AOSSIE",
+    content: "✓ GSoC '26 @ AOSSIE: completed",
     className: 'text-green-400'
   },
   {
     type: 'output',
-    content: '🚀 Shipping multi-agent AI',
+    content: '● Open to work & freelance',
     className: 'text-zinc-400'
   }
 ]

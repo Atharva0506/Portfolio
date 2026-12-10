@@ -1,50 +1,168 @@
+import { Bot, Server, Layout, Cloud, Cpu, LucideIcon } from 'lucide-react'
+
+export type ProjectVideo = {
+  src: string
+  poster: string
+  preview?: string
+  captions?: string
+  duration?: string
+  title: string
+}
+
 export type Project = {
+  /** Matches the MDX case study in content/projects/<id>.mdx */
   id: string
   name: string
+  /** One line: what it is */
+  tagline: string
+  /** What I did on it */
+  role: string
+  period: string
+  /** The problem and what I built, in two or three sentences */
   description: string
+  /** Results that can be checked from the repo, a release or the live app */
+  outcomes: string[]
   techStack: string[]
   images: string[]
+  video?: ProjectVideo
   githubUrl?: string
-  liveUrl?: string | null
+  liveUrl?: string
+  /** Label shown on the card, e.g. "GSoC 2026" */
+  badge?: string
+  /** Shown instead of code links when the work is not public */
+  privateNote?: string
 }
 
 export const projects: Project[] = [
   {
     id: 'news-app',
-    name: 'News AI App',
+    name: 'NewsAI',
+    tagline: 'Multi-agent AI news platform',
+    role: 'Solo: design, build, deploy',
+    period: '2026',
     description:
-      'News platforms drown users in unfiltered content. I built a 4-agent AI pipeline using LangGraph that autonomously collects, classifies, summarizes, and bias-checks news articles in real-time. The system streams analysis via SSE and monetizes premium features through Solana-based crypto payments — processing 500+ articles daily with sub-second streaming latency.',
+      'Most news gets skimmed, not understood. NewsAI runs each article through a four-agent LangGraph pipeline (quality check, classification, summaries, bias analysis) and streams every step to the browser over SSE, with Gemini as the primary model and Groq as an automatic fallback.',
+    outcomes: [
+      'Live at newsai.atharvanaik.me, with a public demo film',
+      'One timeout, retry and budget policy for every LLM call; partial results are flagged, never cached or charged',
+      'Solana subscription payments verified server-side against a priced, reference-bound intent',
+      '15 production issues documented in the README with the commits that fixed them'
+    ],
     techStack: [
-      'Next.js',
-      'FastAPI',
       'LangGraph',
-      'GenAI',
+      'FastAPI',
+      'React',
+      'PostgreSQL',
       'SSE',
-      'MongoDB',
-      'JWT',
-      'Solana'
+      'Gemini + Groq',
+      'Solana',
+      'Docker'
     ],
     images: [
+      '/videos/news-ai/newsai-demo-poster.webp',
       '/images/projects/news-ai/news-app1.png',
       '/images/projects/news-ai/news-app-2.png',
       '/images/projects/news-ai/news-app-3.png',
       '/images/projects/news-ai/news-app-4.png'
     ],
+    video: {
+      src: '/videos/news-ai/newsai-demo.mp4',
+      poster: '/videos/news-ai/newsai-demo-poster.webp',
+      preview: '/videos/news-ai/newsai-demo-preview.mp4',
+      captions: '/videos/news-ai/newsai-demo.en.vtt',
+      duration: '2:53',
+      title: 'NewsAI product demo'
+    },
     githubUrl: 'https://github.com/Atharva0506/news-app',
     liveUrl: 'https://newsai.atharvanaik.me/'
   },
   {
+    id: 'chainvoice',
+    name: 'Chainvoice v2',
+    tagline: 'Private on-chain invoicing',
+    role: 'GSoC 2026 contributor: privacy rebuild to mainnet',
+    period: 'May – Nov 2026',
+    badge: 'GSoC 2026',
+    description:
+      "Chainvoice's privacy layer broke when Lit Protocol shut down, and invoice details ended up on-chain where anyone could read them. I rebuilt it: invoices are encrypted in the browser with ECIES, only a 32-byte hash goes on-chain, and the ciphertext is delivered through ThruBox, a relay I built for it.",
+    outcomes: [
+      'Chainvoice v2.0.0 live on Base and Polygon mainnet, contracts verified on Sourcify',
+      '135 merged PRs and 67 reviews across 4 repositories during GSoC',
+      'Fixed all 5 blockers from the pre-launch QA and security audit',
+      'JS bundle cut by 38% with lazy loading'
+    ],
+    techStack: [
+      'React',
+      'Solidity',
+      'Foundry',
+      'ECIES',
+      'Wagmi / Viem',
+      'IndexedDB',
+      'GitHub Actions'
+    ],
+    images: ['/images/projects/chainvoice/chainvoice-banner.png'],
+    githubUrl: 'https://github.com/StabilityNexus/Chainvoice',
+    liveUrl: 'https://chainvoice.stability.nexus/'
+  },
+  {
+    id: 'thrubox',
+    name: 'ThruBox',
+    tagline: 'Self-hostable encrypted mailbox relay',
+    role: 'Designed and built it; lead maintainer',
+    period: 'Jul 2026 – present',
+    badge: 'Go',
+    description:
+      'When Waku rate limiting blocked invoice delivery, I designed ThruBox: one Go binary with embedded SQLite that stores and forwards opaque encrypted blobs and never sees plaintext, plus a TypeScript SDK that any app can use.',
+    outcomes: [
+      'Server v1.0.0 as a multi-arch Docker image on GHCR',
+      'SDK @aossie-org/thrubox-client v1.1.0 on npm, published with provenance',
+      'Closed a rate-limit bypass (spoofed X-Forwarded-For) and an unauthenticated delete endpoint found in security review',
+      '48 merged PRs across the server and SDK repositories'
+    ],
+    techStack: ['Go', 'SQLite', 'TypeScript', 'Docker', 'GHCR', 'npm'],
+    images: ['/images/projects/thrubox/thrubox-cover.png'],
+    githubUrl: 'https://github.com/AOSSIE-Org/ThruBox-Server'
+  },
+  {
+    id: 'vscode-ai-assistant',
+    name: 'Internal AI Coding Assistant',
+    tagline: 'RAG assistant for engineers at TCS',
+    role: 'Project lead of a 20-member team; backend and AWS deployment',
+    period: 'May – Nov 2025',
+    badge: 'TCS',
+    description:
+      'Engineers lost time hunting through internal documentation. I led the team that built an internal AI coding assistant and designed its RAG pipeline: document chunking, embeddings, ChromaDB retrieval, multi-model LLM support with automatic fallback, and SSE streaming.',
+    outcomes: [
+      'Used daily by 300+ engineers',
+      'The RAG pipeline was adopted as shared infrastructure by other internal AI teams',
+      'Deployed on AWS within TCS’s governed VPC (EC2, ECS, S3, Lambda)'
+    ],
+    techStack: ['Python', 'FastAPI', 'LangChain', 'ChromaDB', 'SSE', 'AWS'],
+    images: [
+      '/images/projects/vscode-ai/vscode-ai-assistant-1.png',
+      '/images/projects/vscode-ai/vscode-ai-assistant-2.png'
+    ],
+    privateNote: 'Internal TCS project: code is not public'
+  },
+  {
     id: 'nakama-ai',
     name: 'Nakama AI',
+    tagline: 'AI companions with long-term memory',
+    role: 'Solo: full-stack build',
+    period: '2024',
     description:
-      'AI chatbots forget everything between sessions. I built Nakama AI — a companion platform where AI maintains persistent personality and memory across unlimited sessions using Pinecone vector search for semantic context recall. Users define custom behavior through instruction tuning, creating AI companions that actually remember who you are.',
+      'Chatbots forget you between sessions. Nakama lets users create AI companions with their own personality and instructions, and recalls past conversations through Pinecone vector search.',
+    outcomes: [
+      'Semantic memory recall across sessions with Pinecone',
+      'Custom personality and behaviour per companion'
+    ],
     techStack: [
       'Next.js',
-      'Node.js',
+      'LangChain',
       'OpenAI API',
-      'LLaMA-2',
-      'Vector DB',
-      'Pinecone'
+      'LLaMA-2 (Replicate)',
+      'Pinecone',
+      'Prisma'
     ],
     images: [
       '/images/projects/nakama-ai/nakama-ai-1.png',
@@ -52,26 +170,9 @@ export const projects: Project[] = [
       '/images/projects/nakama-ai/nakama-ai-3.png',
       '/images/projects/nakama-ai/nakama-ai-4.png'
     ],
-    githubUrl: 'https://github.com/Atharva0506/Nakama',
-    liveUrl: 'https://nakama-taupe.vercel.app/'
-  },
-
-  {
-    id: 'vscode-ai-assistant',
-    name: 'VS Code AI Assistant (Internal)',
-    description:
-      'Developers at TCS spent 40% of their time searching internal documentation. I built a RAG-based VS Code extension using FastAPI and LangChain that searches 10,000+ internal docs with semantic understanding, reducing information lookup and debugging time by 35% across 200+ engineers.',
-    techStack: ['Python', 'FastAPI', 'LangChain', 'Vector Databases'],
-    images: [
-      '/images/projects/vscode-ai/vscode-ai-assistant-1.png',
-      '/images/projects/vscode-ai/vscode-ai-assistant-2.png'
-    ],
-    githubUrl: undefined,
-    liveUrl: null
+    githubUrl: 'https://github.com/Atharva0506/Nakama'
   }
 ]
-
-import { Bot, Server, Layout, Cloud, Cpu, LucideIcon } from 'lucide-react'
 
 export type SkillItem = {
   name: string
@@ -89,9 +190,9 @@ export const skills: Record<string, SkillCategory> = {
     items: [
       { name: 'LangChain / LangGraph', level: 'advanced' },
       { name: 'RAG Systems', level: 'advanced' },
-      { name: 'OpenAI / Gemini APIs', level: 'advanced' },
-      { name: 'Vector DBs (ChromaDB, Pinecone)', level: 'intermediate' },
-      { name: 'LLaMA Fine-Tuning', level: 'intermediate' }
+      { name: 'Gemini / Groq / OpenAI APIs', level: 'advanced' },
+      { name: 'LLM fallback & streaming (SSE)', level: 'advanced' },
+      { name: 'Vector DBs (ChromaDB, Pinecone)', level: 'intermediate' }
     ],
     highlight: true,
     icon: Bot
@@ -100,6 +201,7 @@ export const skills: Record<string, SkillCategory> = {
     items: [
       { name: 'Python', level: 'advanced' },
       { name: 'FastAPI', level: 'advanced' },
+      { name: 'Go', level: 'intermediate' },
       { name: 'Node.js / Express', level: 'intermediate' },
       { name: 'REST API Design', level: 'advanced' },
       { name: 'SSE / WebSockets', level: 'intermediate' }
@@ -109,8 +211,8 @@ export const skills: Record<string, SkillCategory> = {
   },
   'Frontend Development': {
     items: [
+      { name: 'React (Vite)', level: 'advanced' },
       { name: 'Next.js (App Router)', level: 'advanced' },
-      { name: 'React.js', level: 'advanced' },
       { name: 'TypeScript', level: 'intermediate' },
       { name: 'Tailwind CSS', level: 'advanced' }
     ],
@@ -120,9 +222,10 @@ export const skills: Record<string, SkillCategory> = {
   'Infrastructure & DevOps': {
     items: [
       { name: 'Docker', level: 'intermediate' },
-      { name: 'AWS', level: 'beginner' },
-      { name: 'CI/CD (GitHub Actions)', level: 'intermediate' },
-      { name: 'PostgreSQL / MongoDB', level: 'intermediate' },
+      { name: 'AWS (EC2, ECS, S3, Lambda)', level: 'beginner' },
+      { name: 'CI/CD (GitHub Actions, Jenkins)', level: 'intermediate' },
+      { name: 'PostgreSQL / MongoDB / Redis', level: 'intermediate' },
+      { name: 'npm & GHCR release pipelines', level: 'intermediate' },
       { name: 'Git & GitHub', level: 'advanced' }
     ],
     highlight: true,
@@ -131,12 +234,12 @@ export const skills: Record<string, SkillCategory> = {
   'Blockchain & Web3': {
     items: [
       { name: 'Solidity', level: 'beginner' },
-      { name: 'Ethereum', level: 'beginner' },
-      { name: 'Solana', level: 'beginner' },
       { name: 'Smart Contracts', level: 'beginner' },
-      { name: 'Web3.js / Ethers.js', level: 'intermediate' },
       { name: 'Hardhat / Foundry', level: 'beginner' },
-      { name: 'MetaMask & Wallets', level: 'intermediate' }
+      { name: 'ECIES encryption', level: 'beginner' },
+      { name: 'Web3.js / Ethers.js / Viem', level: 'intermediate' },
+      { name: 'MetaMask & Wallets', level: 'intermediate' },
+      { name: 'Ethereum / Solana', level: 'beginner' }
     ],
     highlight: true,
     icon: Cpu

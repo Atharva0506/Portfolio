@@ -1,6 +1,6 @@
 ---
-title: Smart VS Code AI Assistant – RAG-Based Developer Tool
-summary: A RAG-based AI assistant for VS Code that searches internal documentation and improves developer productivity by 35%.
+title: Internal AI Coding Assistant at TCS – RAG for Developer Docs
+summary: An internal RAG-based AI coding assistant at TCS, used daily by 300+ engineers. I led the 20-member team and owned the backend and its AWS deployment.
 keywords:
   - rag developer assistant for vscode
   - internal documentation search ai
@@ -8,33 +8,51 @@ keywords:
   - enterprise developer productivity ai
   - low hallucination documentation chatbot
   - ai debugging assistant for developers
-image: /images/projects/vscode-ai-assistant.jpg
 author: 'Atharva Naik'
 publishedAt: '2026-01-17'
 techStack:
   - Python
   - FastAPI
   - LangChain
-  - Vector Databases
+  - ChromaDB
+  - AWS
 relatedProjects:
-  - nakama-ai
   - news-app
+  - chainvoice
 ---
 
-Smart VS Code Assistant is an AI-powered developer tool designed to help teams
-search internal documentation efficiently and reduce debugging time.
+An internal AI coding assistant for engineers at Tata Consultancy Services, built while I
+worked there as a Backend & AI Engineer (May – Nov 2025). The code is internal, so this page
+describes the work without screenshots of internal data.
 
-## Features
+## The problem
 
-- **RAG-Based Search**: Accurate answers using document retrieval
-- **Low Hallucination**: Context-aware AI responses
-- **VS Code Integration**: Seamless developer experience
-- **Fast Responses**: Optimized backend for low latency
+Engineers lost time hunting through internal documentation while coding and debugging. The
+goal was an assistant inside the editor that answers from the company's own documents rather
+than from a general-purpose model's memory.
 
-## Technologies
+## My role
 
-- **Python**: Core backend logic
-- **FastAPI**: High-performance API framework
-- **LangChain**: LLM orchestration and retrieval
-- **Vector Databases**: Document embeddings and search
+I was project lead of a 20-member team of peers, guided by two senior mentors. I owned the
+backend and its AWS deployment within TCS's governed VPC.
 
+## What we built
+
+- **RAG pipeline:** document chunking, embeddings, ChromaDB vector indexing, and retrieval
+  that grounds each answer in internal documents.
+- **Multi-model LLM support with automatic fallback:** models could be rate-limited or
+  bottlenecked under heavy use, so requests fall back to another model instead of failing.
+- **SSE streaming** so answers render as they are generated.
+- **Prompt design per user group:** we beta-tested with real engineers before the full
+  rollout and iterated on system prompts and model settings from their feedback.
+- **Deployment on AWS** (EC2 with auto scaling, ECS, S3, Lambda, IAM) with a Jenkins CI/CD
+  pipeline and rolling deployments.
+
+## Outcome
+
+- Used daily by **300+ engineers**.
+- The RAG pipeline was adopted as shared infrastructure by other internal AI tooling teams.
+
+## Stack
+
+Python, FastAPI, LangChain, ChromaDB, open-source LLMs (Llama family), SSE, AWS, Jenkins.

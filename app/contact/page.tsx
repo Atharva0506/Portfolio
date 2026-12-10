@@ -1,55 +1,55 @@
 import { Metadata } from 'next'
 import ContactForm from '@/components/contact-form'
+import ContactOptions from '@/components/contact-options'
 import PageTransition from '@/components/page-transition'
 import Breadcrumbs from '@/components/breadcrumbs'
-
-const baseUrl = 'https://atharvanaik.me'
+import { SITE_URL, site } from '@/lib/site'
 
 export const metadata: Metadata = {
   title: 'Contact',
-  description: 'Get in touch with Atharva Naik for AI development projects, consulting, or collaboration opportunities.',
+  description:
+    'Contact Atharva Naik, Backend & AI Engineer, about full-time roles, freelance AI and backend projects, or open-source collaboration. Email, LinkedIn, résumé and a contact form.',
   keywords: [
-    'hire AI full stack developer',
-    'AI engineer contact Atharva Naik',
-    'FastAPI and LangChain consultant',
+    'hire backend and AI engineer',
+    'contact Atharva Naik',
     'freelance AI developer India',
-    'LLM application development consultant',
+    'FastAPI and LangChain developer',
+    'LLM application developer for hire'
   ],
   openGraph: {
     title: 'Contact | Atharva Naik',
-    description: 'Get in touch with Atharva Naik for AI development projects, consulting, or collaboration opportunities.',
+    description:
+      'Full-time roles, freelance AI and backend projects, or open-source collaboration.',
     type: 'website',
-    url: `${baseUrl}/contact`,
+    url: `${SITE_URL}/contact`
   },
   alternates: {
-    canonical: `${baseUrl}/contact`,
-  },
+    canonical: `${SITE_URL}/contact`
+  }
 }
 
 export default function Contact() {
-  // ContactPage schema
   const jsonLd = {
     '@context': 'https://schema.org',
     '@type': 'ContactPage',
     name: 'Contact Atharva Naik',
-    description: 'Get in touch for AI development projects, consulting, or collaboration opportunities.',
-    url: `${baseUrl}/contact`,
+    description:
+      'Get in touch about full-time roles, freelance projects or open-source collaboration.',
+    url: `${SITE_URL}/contact`,
     mainEntity: {
       '@type': 'Person',
-      name: 'Atharva Naik',
-      jobTitle: 'AI Engineer & Software Developer',
-      url: baseUrl,
-      sameAs: [
-        'https://github.com/Atharva0506',
-        'https://www.linkedin.com/in/atharva0506'
-      ],
-    },
+      name: site.name,
+      jobTitle: site.role,
+      email: `mailto:${site.email}`,
+      url: SITE_URL,
+      sameAs: [site.links.github, site.links.linkedin]
+    }
   }
 
   return (
     <>
       <script
-        type="application/ld+json"
+        type='application/ld+json'
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
       />
       <PageTransition>
@@ -58,10 +58,23 @@ export default function Contact() {
             <Breadcrumbs items={[{ label: 'Contact', href: '/contact' }]} />
             <h1 className='title'>Let&apos;s Talk</h1>
             <p className='mt-3 text-muted-foreground'>
-              Building production-ready AI and scalable apps.
+              I&apos;m available now for full-time backend and AI roles, and for
+              freelance projects: AI features, APIs, and CI/CD or deployment
+              work. Email or LinkedIn is the quickest way to reach me.
             </p>
 
-            <ContactForm />
+            <div className='mt-10'>
+              <ContactOptions />
+            </div>
+
+            <div id='message' className='mt-16 scroll-mt-28'>
+              <h2 className='text-xl font-semibold'>Send a message</h2>
+              <p className='mt-2 text-sm text-muted-foreground'>
+                For projects, a line or two about the goal, the timeline and
+                your budget range helps me reply with something useful.
+              </p>
+              <ContactForm />
+            </div>
           </div>
         </section>
       </PageTransition>

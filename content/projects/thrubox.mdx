@@ -1,0 +1,84 @@
+---
+title: ThruBox – Self-Hostable Encrypted Mailbox Relay
+summary: A Go relay server with embedded SQLite and a TypeScript SDK that store and forward opaque encrypted messages between users. Built during GSoC 2026 for Chainvoice and published for any app to use.
+keywords:
+  - thrubox relay server
+  - self-hosted encrypted message relay go
+  - sqlite wal go server
+  - typescript sdk npm
+  - aossie open source
+author: 'Atharva Naik'
+publishedAt: '2026-11-20'
+techStack:
+  - Go
+  - SQLite (WAL)
+  - TypeScript
+  - Docker / GHCR
+  - GitHub Actions
+relatedProjects:
+  - chainvoice
+  - news-app
+---
+
+ThruBox is a small, self-hostable relay that acts as a **dumb encrypted mailbox**. Any app can
+use it to pass encrypted data between users, and the server never sees plaintext: encryption
+and decryption happen in the clients. I designed and built it during Google Summer of Code
+2026, and I maintain it at AOSSIE.
+
+- Server: [AOSSIE-Org/ThruBox-Server](https://github.com/AOSSIE-Org/ThruBox-Server), v1.0.0, image on GHCR
+- SDK: [AOSSIE-Org/ThruBox-Client](https://github.com/AOSSIE-Org/ThruBox-Client), published as
+  [`@aossie-org/thrubox-client`](https://www.npmjs.com/package/@aossie-org/thrubox-client) v1.1.0
+
+## Why it exists
+
+Chainvoice needed to deliver encrypted invoices to their recipients. The first plan used Waku,
+a peer-to-peer messaging network. Mid-project, Waku started rate-limiting the requests
+Chainvoice made, and frontend work stalled. Rather than wait on an external network, we
+designed a relay we could control, test and self-host: one Go binary, embedded SQLite, no
+broker and no P2P layer.
+
+## Design
+
+```mermaid
+graph TD
+    Client["Client / SDK"] -->|HTTP| CORS
+    CORS --> Key["API key (optional)"]
+    Key --> RL["Rate limiter"]
+    RL --> Mux["net/http ServeMux"]
+    Mux -->|POST /api/messages| Create
+    Mux -->|GET /api/messages/:address| Fetch
+    Create & Fetch --> Store["Store interface → SQLite (WAL)"]
+    Purge["Hourly TTL purge"] --> Store
+```
+
+- **Content-addressed messages.** A message ID is the SHA-256 of recipient, sender and
+  payload, so resending is idempotent: the server answers `200` with the message it already has.
+- **Per-mailbox cursors.** Each mailbox numbers its messages 1, 2, 3, …, and numbers are never
+  reused. Clients poll with `?after=<seq>&limit=<n>` and keep their own cursor, so each device
+  reads each message once.
+- **Expiry instead of deletion.** Messages leave the relay only when their TTL runs out.
+- **Standard library first.** `net/http`, a swappable `Store` interface, constant-time API-key
+  comparison, graceful shutdown, and configuration from defaults, then YAML, then environment
+  variables.
+
+The SDK wraps this in `send`, `receive` and `poll`. Its cursor only moves forward after your
+callback succeeds, so a failed save is retried instead of lost.
+
+## Security fixes I shipped
+
+| Finding | Fix |
+|---|---|
+| The rate limiter trusted the client-supplied `X-Forwarded-For`, so rotating the header avoided every limit | A `trusted_proxies` setting: by default only the connecting address counts ([#67](https://github.com/AOSSIE-Org/ThruBox-Server/pull/67)) |
+| `DELETE /api/messages/{id}` didn't check the caller, and mailbox reads list every ID, so anyone could empty anyone's mailbox | Removed the endpoint; a test checks that `DELETE` now gets 405 ([#70](https://github.com/AOSSIE-Org/ThruBox-Server/pull/70)) |
+| Browsers couldn't call the relay directly (no CORS, no `OPTIONS` route) | Opt-in CORS placed ahead of API-key auth so preflights work, with tests proving real requests still need the key ([#36](https://github.com/AOSSIE-Org/ThruBox-Server/pull/36)) |
+
+The security review and the remediation report are published in the repo's `audit/` folder.
+
+## Shipping
+
+- Multi-arch Docker images on GHCR with provenance and an SBOM.
+- npm publishing through OIDC Trusted Publishing, with provenance.
+- 48 merged PRs across the two repositories during GSoC.
+
+The full story is in the blog post
+[Building ThruBox: a dumb, encrypted mailbox relay in Go](/posts/building-thrubox-encrypted-relay-server).

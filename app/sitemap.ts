@@ -15,54 +15,62 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       url: baseUrl,
       lastModified: new Date(),
       changeFrequency: 'monthly',
-      priority: 1,
+      priority: 1
     },
     {
       url: `${baseUrl}/projects`,
       lastModified: new Date(),
       changeFrequency: 'weekly',
-      priority: 0.9,
+      priority: 0.9
     },
     {
       url: `${baseUrl}/posts`,
       lastModified: new Date(),
       changeFrequency: 'weekly',
-      priority: 0.9,
+      priority: 0.9
     },
     {
       url: `${baseUrl}/contributions`,
       lastModified: new Date(),
       changeFrequency: 'daily',
-      priority: 0.9,
+      priority: 0.9
     },
     {
       url: `${baseUrl}/contact`,
       lastModified: new Date(),
       changeFrequency: 'monthly',
-      priority: 0.7,
+      priority: 0.7
+    },
+    {
+      url: `${baseUrl}/terms`,
+      lastModified: new Date(),
+      changeFrequency: 'yearly',
+      priority: 0.3
     },
     {
       url: `${baseUrl}/privacy-policy`,
       lastModified: new Date(),
       changeFrequency: 'yearly',
-      priority: 0.4,
-    },
+      priority: 0.4
+    }
   ]
 
   // Dynamic blog post pages
-  const postPages: MetadataRoute.Sitemap = posts.map((post) => ({
+  const postPages: MetadataRoute.Sitemap = posts.map(post => ({
     url: `${baseUrl}/posts/${post.slug}`,
     lastModified: post.publishedAt ? new Date(post.publishedAt) : new Date(),
     changeFrequency: 'monthly' as const,
-    priority: 0.8,
+    priority: 0.8
   }))
 
   // Dynamic project pages (from MDX)
-  const projectPages: MetadataRoute.Sitemap = projects.map((project) => ({
+  const projectPages: MetadataRoute.Sitemap = projects.map(project => ({
     url: `${baseUrl}/projects/${project.slug}`,
-    lastModified: project.publishedAt ? new Date(project.publishedAt) : new Date(),
+    lastModified: project.publishedAt
+      ? new Date(project.publishedAt)
+      : new Date(),
     changeFrequency: 'monthly' as const,
-    priority: 0.8,
+    priority: 0.8
   }))
 
   return [...staticPages, ...postPages, ...projectPages]

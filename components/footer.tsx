@@ -1,9 +1,12 @@
 import { JSX, SVGProps } from 'react'
+import Link from 'next/link'
+
+import { mailto, site } from '@/lib/site'
 
 const navigation = [
   {
     name: 'LinkedIn',
-    href: 'https://www.linkedin.com/in/atharva0506/',
+    href: site.links.linkedin,
     icon: (props: JSX.IntrinsicAttributes & SVGProps<SVGSVGElement>) => (
       <svg fill='currentColor' viewBox='0 0 448 512' {...props}>
         <path d='M100.28 448H7.4V148.9h92.88zM53.79 108.1C24.09 108.1 0 83.5 0 53.8a53.79 53.79 0 0 1 107.58 0c0 29.7-24.1 54.3-53.79 54.3zM447.9 448h-92.68V302.4c0-34.7-.7-79.2-48.29-79.2-48.29 0-55.69 37.7-55.69 76.7V448h-92.78V148.9h89.08v40.8h1.3c12.4-23.5 42.69-48.3 87.88-48.3 94 0 111.28 61.9 111.28 142.3V448z' />
@@ -12,7 +15,7 @@ const navigation = [
   },
   {
     name: 'X',
-    href: 'https://x.com/Atharva_0506',
+    href: site.links.x,
     icon: (props: JSX.IntrinsicAttributes & SVGProps<SVGSVGElement>) => (
       <svg fill='currentColor' viewBox='0 0 24 24' {...props}>
         <path d='M13.6823 10.6218L20.2391 3H18.6854L12.9921 9.61788L8.44486 3H3.2002L10.0765 13.0074L3.2002 21H4.75404L10.7663 14.0113L15.5685 21H20.8131L13.6819 10.6218H13.6823Z' />
@@ -21,7 +24,7 @@ const navigation = [
   },
   {
     name: 'GitHub',
-    href: 'https://github.com/Atharva0506',
+    href: site.links.github,
     icon: (props: JSX.IntrinsicAttributes & SVGProps<SVGSVGElement>) => (
       <svg fill='currentColor' viewBox='0 0 24 24' {...props}>
         <path
@@ -34,7 +37,7 @@ const navigation = [
   },
   {
     name: 'Google Developer',
-    href: 'https://g.dev/Atharva0506',
+    href: site.links.googleDev,
     icon: (props: JSX.IntrinsicAttributes & SVGProps<SVGSVGElement>) => (
       <svg fill='currentColor' viewBox='0 0 48 48' {...props}>
         <path d='M24 9.5c3.54 0 6.73 1.22 9.24 3.6l6.9-6.9C35.87 2.36 30.3 0 24 0 14.82 0 6.73 5.48 2.69 13.44l8.06 6.26C12.68 13.21 17.85 9.5 24 9.5z' />
@@ -45,19 +48,55 @@ const navigation = [
     )
   }
 ]
+const footerLinks = [
+  { href: '/projects', label: 'Projects' },
+  { href: '/posts', label: 'Blog' },
+  { href: '/contributions', label: 'Open Source' },
+  { href: '/contact', label: 'Contact' },
+  { href: '/privacy-policy', label: 'Privacy' },
+  { href: '/terms', label: 'Terms' }
+]
+
 export default function Footer() {
   return (
-    <footer className='py-8'>
+    <footer className='border-t border-zinc-200/80 py-10 dark:border-zinc-800/60'>
       <div className='container max-w-3xl'>
-        <div className='md:flex md:items-center md:justify-between'>
-          <ul className='flex justify-center space-x-6 md:order-2' role='list'>
+        <div className='flex flex-col gap-6 md:flex-row md:items-start md:justify-between'>
+          <div>
+            <p className='font-serif text-lg font-bold'>{site.name}</p>
+            <p className='mt-1 text-sm text-muted-foreground'>
+              {site.role} · {site.location}
+            </p>
+            <div className='mt-3 flex flex-wrap gap-x-4 gap-y-2 text-sm'>
+              <a
+                href={mailto}
+                className='text-foreground underline decoration-zinc-300 underline-offset-4 hover:decoration-foreground dark:decoration-zinc-600'
+              >
+                {site.email}
+              </a>
+              <a
+                href={site.resumeUrl}
+                target='_blank'
+                rel='noopener noreferrer'
+                className='text-foreground underline decoration-zinc-300 underline-offset-4 hover:decoration-foreground dark:decoration-zinc-600'
+              >
+                Résumé (PDF)
+              </a>
+            </div>
+          </div>
+
+          <ul
+            className='flex space-x-6'
+            role='list'
+            aria-label='Social profiles'
+          >
             {navigation.map(item => (
               <li key={item.name}>
                 <a
                   href={item.href}
                   target='_blank'
                   rel='noreferrer noopener'
-                  className='block text-muted-foreground transition-all duration-300 hover:text-foreground hover:scale-110 active:scale-95'
+                  className='block text-muted-foreground transition-all duration-300 hover:scale-110 hover:text-foreground active:scale-95'
                   title={`Visit my ${item.name}`}
                 >
                   <span className='sr-only'>{item.name}</span>
@@ -66,12 +105,23 @@ export default function Footer() {
               </li>
             ))}
           </ul>
-          <div className='mt-8 md:order-1 md:mt-0'>
-            <p className='text-center text-xs leading-5 text-muted-foreground'>
-              &copy; {new Date().getFullYear()} Atharva Naik. All rights
-              reserved.
-            </p>
-          </div>
+        </div>
+
+        <div className='mt-8 flex flex-col gap-4 border-t border-zinc-200/60 pt-6 dark:border-zinc-800/60 md:flex-row md:items-center md:justify-between'>
+          <nav aria-label='Footer'>
+            <ul className='flex flex-wrap gap-x-5 gap-y-2 text-xs text-muted-foreground'>
+              {footerLinks.map(link => (
+                <li key={link.href}>
+                  <Link href={link.href} className='hover:text-foreground'>
+                    {link.label}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </nav>
+          <p className='text-xs leading-5 text-muted-foreground'>
+            &copy; {new Date().getFullYear()} {site.name}. All rights reserved.
+          </p>
         </div>
       </div>
     </footer>

@@ -4,9 +4,7 @@ import React, { useRef, useEffect, useState, useCallback } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import {
   Building2,
-  Code2,
   GraduationCap,
-  Bot,
   Briefcase,
   ChevronLeft,
   ChevronRight
@@ -14,80 +12,91 @@ import {
 import Link from 'next/link'
 import Image from 'next/image'
 
+import { site } from '@/lib/site'
+
 type AccentColor = 'emerald' | 'amber' | 'violet' | 'blue'
 
 // Sorted by start date, newest first (descending)
+const aossieLogo = (
+  <Image
+    src='/images/logos/aossie.png'
+    alt='AOSSIE logo'
+    width={28}
+    height={28}
+    className='object-contain'
+  />
+)
+
 const timelineData = [
   {
     id: 1,
-    title: "GSoC '26 Developer",
-    company: 'AOSSIE / StabilityNexus',
-    date: 'May 2026 – Aug 2026',
-    icon: (
-      <Image
-        src='https://aossie.org/logo1.png'
-        alt='AOSSIE Logo'
-        width={24}
-        height={24}
-        className='object-contain'
-      />
-    ),
+    title: 'Open-Source Maintainer & Mentor',
+    company: 'AOSSIE (volunteer)',
+    date: 'Nov 2026 – Present',
+    icon: aossieLogo,
     accent: 'emerald' as AccentColor,
     description:
-      "Google Summer of Code '26 project: Chainvoice x StablePay. Replaced defunct Lit Protocol with ECIES for secure invoice rendering. Built a DjedVariantRouter in StablePay to support multiple variants via config. Bridged Chainvoice and StablePay for automated on-chain payment settlements using shared invoice IDs, and shipped on-chain merchant analytics.",
+      'After GSoC I stayed on as a volunteer maintainer of ThruBox-Server, ThruBox-Client and IndexedDB-Import-Export, and as a project mentor: reviewing PRs, running the npm and GHCR release pipelines, and guiding new contributors.',
     links: [
       {
-        label: 'Chainvoice GitHub',
-        url: 'https://github.com/StabilityNexus/Chainvoice'
+        label: 'ThruBox',
+        url: 'https://github.com/AOSSIE-Org/ThruBox-Server'
       }
     ]
   },
   {
     id: 2,
-    title: 'Fullstack Engineer — AI Platform',
+    title: "Google Summer of Code '26: Completed",
+    company: 'AOSSIE / Stability Nexus',
+    date: 'May 2026 – Nov 2026',
+    icon: aossieLogo,
+    accent: 'emerald' as AccentColor,
+    description:
+      'Large project (22 weeks): rebuilt Chainvoice’s privacy layer with in-browser ECIES encryption and an on-chain hash, built the ThruBox relay in Go, and shipped Chainvoice v2.0.0 to Base and Polygon mainnet. 135 merged PRs and 67 reviews across 4 repositories; passed both evaluations.',
+    links: [
+      { label: 'Project page', url: site.gsoc.projectUrl },
+      { label: 'Final report', url: site.gsoc.reportUrl },
+      { label: 'Blog post', url: `/posts/${site.gsoc.postSlug}` }
+    ]
+  },
+  {
+    id: 4,
+    title: 'Backend & AI Engineer',
     company: 'Tata Consultancy Services',
     date: 'May 2025 – Nov 2025',
-    icon: (
-      <Image
-        src='https://www.tcs.com/content/dam/global-tcs/en/images/home/tcs-logo-1.svg'
-        alt='TCS Logo'
-        width={32}
-        height={12}
-        className='object-contain'
-      />
-    ),
+    icon: <Building2 className='h-5 w-5 text-[#F59E0B]' />,
     accent: 'amber' as AccentColor,
     description:
-      'Built an internal AI coding assistant used by 300+ engineers. Designed FastAPI backend, React frontend, RAG pipelines, and real-time streaming.'
+      'Project lead of a 20-member team building an internal AI coding assistant used daily by 300+ engineers. Designed the RAG pipeline (chunking, embeddings, ChromaDB, multi-model fallback, SSE streaming) and owned the backend and its AWS deployment.',
+    links: [{ label: 'Case study', url: '/projects/vscode-ai-assistant' }]
   },
   {
     id: 3,
-    title: 'AI News Aggregator',
-    company: 'Personal Project',
-    date: '2024',
-    icon: <Bot className='h-5 w-5 text-[#3B82F6]' />,
-    accent: 'blue' as AccentColor,
-    description:
-      'Built a full-stack AI platform with multi-agent pipelines and RAG, aggregating and processing 500+ articles/day via real-time APIs.'
-  },
-  {
-    id: 5,
     title: 'MCA',
     company: 'Savitribai Phule Pune University',
     date: '2024 – 2026',
     icon: <GraduationCap className='h-5 w-5 text-[#8B5CF6]' />,
     accent: 'violet' as AccentColor,
-    description: 'Master of Computer Applications.'
+    description: 'Master of Computer Applications, completed July 2026.'
   },
   {
-    id: 4,
-    title: 'Fullstack Engineer',
+    id: 5,
+    title: 'Backend Engineer',
     company: 'Perfect Engineering',
     date: 'Dec 2023 – May 2025',
     icon: <Briefcase className='h-5 w-5 text-[#F59E0B]' />,
     accent: 'amber' as AccentColor,
     description:
-      'Built AI-powered industrial systems including forecasting, defect detection, and analytics dashboards.'
+      'Built inventory, invoicing and payment-tracking REST APIs (FastAPI, Node.js, PostgreSQL, MySQL), a computer-vision quality inspection system (OpenCV), and ML demand forecasting for an industrial manufacturer.'
+  },
+  {
+    id: 6,
+    title: 'BCA',
+    company: 'MMCC Pune',
+    date: '2021 – 2024',
+    icon: <GraduationCap className='h-5 w-5 text-[#3B82F6]' />,
+    accent: 'blue' as AccentColor,
+    description: 'Bachelor of Computer Applications, CGPA 9.49 / 10.'
   }
 ]
 
@@ -330,7 +339,8 @@ export default function Timeline() {
   return (
     <section
       ref={sectionRef}
-      className='relative w-full select-none border-y border-black/5 bg-[#F5F4F0] py-24 dark:border-white/5 dark:bg-[#080808]'
+      id='experience'
+      className='relative w-full select-none scroll-mt-20 border-y border-black/5 bg-[#F5F4F0] py-24 dark:border-white/5 dark:bg-[#080808]'
     >
       <style>{`
         @keyframes tooltip-slide {
@@ -345,7 +355,7 @@ export default function Timeline() {
       `}</style>
 
       <div className='relative mb-12 flex w-full items-end justify-between'>
-        <h2 className='title m-0 text-left'>Journey & Experience</h2>
+        <h2 className='title m-0 text-left'>Experience</h2>
 
         {/* 4 & 7. SMOOTH COUNTER TRANSITION & NAVIGATOR ARROWS */}
         <div className='flex items-center gap-4'>
@@ -472,8 +482,9 @@ export default function Timeline() {
                       <Link
                         key={i}
                         href={link.url}
-                        target='_blank'
-                        rel='noopener noreferrer'
+                        {...(link.url.startsWith('http')
+                          ? { target: '_blank', rel: 'noopener noreferrer' }
+                          : {})}
                         className='inline-flex items-center rounded-lg border border-[rgba(0,0,0,0.08)] bg-transparent px-3 py-1.5 text-xs font-medium text-zinc-600 transition-colors hover:bg-[rgba(0,0,0,0.03)] dark:border-[rgba(255,255,255,0.08)] dark:text-zinc-400 dark:hover:bg-[rgba(255,255,255,0.03)]'
                       >
                         <svg

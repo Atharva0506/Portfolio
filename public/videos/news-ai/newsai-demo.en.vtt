@@ -1,0 +1,197 @@
+WEBVTT
+
+1
+00:00:00.650 --> 00:00:02.350
+There's more news than ever.
+
+2
+00:00:02.710 --> 00:00:03.670
+Most of it, we skim.
+
+3
+00:00:03.970 --> 00:00:06.090
+Very little of it, we actually understand.
+
+4
+00:00:09.983 --> 00:00:12.243
+NewsAI reads the news with you.
+
+5
+00:00:14.817 --> 00:00:16.677
+You can start without an account.
+
+6
+00:00:17.237 --> 00:00:20.417
+Explore shows the latest
+headlines in every category,
+
+7
+00:00:20.577 --> 00:00:23.897
+straight from sources
+like the BBC and NPR.
+
+8
+00:00:25.450 --> 00:00:28.830
+Sign up, and you get three
+days of Pro to try everything.
+
+9
+00:00:31.083 --> 00:00:32.783
+Then tell it what you follow.
+
+10
+00:00:33.123 --> 00:00:34.583
+Your language and region.
+
+11
+00:00:34.763 --> 00:00:36.123
+Up to five topics.
+
+12
+00:00:36.343 --> 00:00:40.723
+And how you like your summaries:
+short, detailed, or as bullet points.
+
+13
+00:00:42.517 --> 00:00:44.737
+Your feed is built from those choices.
+
+14
+00:00:45.457 --> 00:00:49.357
+Narrow it down by category, or search
+for exactly what you're after.
+
+15
+00:00:52.650 --> 00:00:56.830
+At the top, a daily briefing sums
+up your feed in one short read.
+
+16
+00:00:58.683 --> 00:01:02.183
+When a story matters, open
+it, and run a deep analysis.
+
+17
+00:01:04.677 --> 00:01:06.657
+Four agents take it in turn.
+
+18
+00:01:07.137 --> 00:01:09.617
+The first checks the
+article is worth analyzing.
+
+19
+00:01:10.397 --> 00:01:12.997
+The second sorts it by
+topic and sentiment.
+
+20
+00:01:13.517 --> 00:01:16.357
+The third writes a short
+and a detailed summary.
+
+21
+00:01:16.857 --> 00:01:20.957
+And the last looks for bias, with a
+score, and the reasons behind it.
+
+22
+00:01:22.850 --> 00:01:25.450
+Each step reports in as it finishes.
+
+23
+00:01:26.110 --> 00:01:27.970
+And once an article has been analyzed,
+
+24
+00:01:28.330 --> 00:01:31.590
+the result is kept, so the
+next reader gets it instantly.
+
+25
+00:01:33.083 --> 00:01:34.243
+Still curious?
+
+26
+00:01:34.523 --> 00:01:35.583
+Ask a follow-up.
+
+27
+00:01:35.703 --> 00:01:39.923
+NewsAI answers using the article,
+or your whole feed, as context.
+
+28
+00:01:44.917 --> 00:01:46.837
+You can also share the analysis.
+
+29
+00:01:47.657 --> 00:01:50.297
+Anyone with the link can
+read it, no account needed.
+
+30
+00:01:53.150 --> 00:01:54.470
+If you get stuck,
+
+31
+00:01:54.570 --> 00:01:59.330
+the support assistant answers questions
+about plans and features, from any page.
+
+32
+00:02:01.183 --> 00:02:04.023
+The sidebar keeps count of
+what you've used today,
+
+33
+00:02:04.283 --> 00:02:06.503
+so limits never catch you by surprise.
+
+34
+00:02:07.883 --> 00:02:11.283
+In settings, change your
+topics, keywords and region.
+
+35
+00:02:11.563 --> 00:02:13.643
+Or switch between light and dark.
+
+36
+00:02:16.237 --> 00:02:19.797
+NewsAI also installs on
+your phone, like an app.
+
+37
+00:02:22.050 --> 00:02:23.210
+And for developers,
+
+38
+00:02:23.750 --> 00:02:28.170
+a read-only MCP server brings your
+feed and summaries into Claude.
+
+39
+00:02:31.683 --> 00:02:34.263
+Under the hood, Gemini does the reading,
+
+40
+00:02:34.563 --> 00:02:37.543
+with Groq standing by if
+it slows down or fails.
+
+41
+00:02:38.143 --> 00:02:39.703
+And all of it is open source.
+
+42
+00:02:42.737 --> 00:02:43.137
+NewsAI.
+
+43
+00:02:43.177 --> 00:02:45.337
+Understand the news.
+
+44
+00:02:45.517 --> 00:02:46.597
+Not just read it.

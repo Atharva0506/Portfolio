@@ -21,16 +21,17 @@ export const metadata: Metadata = {
   metadataBase: new URL('https://atharvanaik.me'),
 
   title: {
-    default:
-      'Atharva Naik | AI Full Stack Developer – LangChain, FastAPI, Next.js',
-    template: '%s | Atharva Naik – AI Developer'
+    default: 'Atharva Naik | Backend & AI Engineer – FastAPI, LangGraph, Go',
+    template: '%s | Atharva Naik'
   },
 
   description:
-    'AI Full Stack Developer building production-ready LLM apps with LangChain, FastAPI, and Next.js. View projects, case studies, and AI engineering insights.',
+    'Backend & AI Engineer in Pune, India. Google Summer of Code 2026 (AOSSIE). Builds LLM apps with LangGraph and FastAPI, Go services, and the CI/CD to ship them. Case studies, résumé and contact.',
 
   keywords: [
     'Atharva Naik portfolio',
+    'backend and AI engineer',
+    'Google Summer of Code 2026 AOSSIE',
     'AI full stack developer',
     'LLM application developer',
     'LangChain engineer',
@@ -55,9 +56,9 @@ export const metadata: Metadata = {
     locale: 'en_IN',
     url: 'https://atharvanaik.me',
     siteName: 'Atharva Naik Portfolio',
-    title: 'Atharva Naik | AI Full Stack Developer',
+    title: 'Atharva Naik | Backend & AI Engineer',
     description:
-      'AI Full Stack Developer building production-ready LLM apps, FastAPI backends, and multi-agent AI systems.',
+      'Backend & AI Engineer. Google Summer of Code 2026 at AOSSIE. LLM apps, FastAPI and Go backends, and the CI/CD to ship them.',
     images: [
       {
         url: '/images/authors/preview.jpeg',
@@ -70,9 +71,9 @@ export const metadata: Metadata = {
 
   twitter: {
     card: 'summary_large_image',
-    title: 'Atharva Naik | AI Full Stack Developer',
+    title: 'Atharva Naik | Backend & AI Engineer',
     description:
-      'AI Full Stack Developer building scalable LLM systems and modern web applications.',
+      'Backend & AI Engineer. Google Summer of Code 2026 at AOSSIE. LLM apps, FastAPI and Go backends.',
     images: ['/images/authors/preview.jpeg']
   },
 
@@ -129,9 +130,16 @@ export default function RootLayout({
               name: 'Atharva Naik',
               url: 'https://atharvanaik.me',
               image: 'https://atharvanaik.me/favicon.png',
-              jobTitle: 'AI Full Stack Developer',
+              jobTitle: 'Backend & AI Engineer',
+              email: 'mailto:atharvan.coder@gmail.com',
               description:
-                'AI Full Stack Developer building production-ready LLM apps, multi-agent systems, and scalable backends with Python, FastAPI, LangChain, and Next.js.',
+                'Backend & AI Engineer building LLM apps, multi-agent systems and backends with Python, FastAPI, LangGraph and Go. Completed Google Summer of Code 2026 with AOSSIE.',
+              award: 'Google Summer of Code 2026 contributor (AOSSIE)',
+              memberOf: {
+                '@type': 'Organization',
+                name: 'AOSSIE',
+                url: 'https://aossie.org'
+              },
               knowsAbout: [
                 'Artificial Intelligence',
                 'Large Language Models',
@@ -141,8 +149,9 @@ export default function RootLayout({
                 'Python',
                 'RAG Systems',
                 'Multi-Agent AI',
-                'Golang',
-                'Cloud Architecture'
+                'Go',
+                'Docker',
+                'CI/CD'
               ],
               alumniOf: {
                 '@type': 'CollegeOrUniversity',

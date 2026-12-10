@@ -8,7 +8,8 @@ const baseUrl = 'https://atharvanaik.me'
 
 export const metadata: Metadata = {
   title: 'Projects',
-  description: 'Explore AI-powered projects including conversational AI companions, news aggregation platforms, and developer tools built by Atharva Naik.',
+  description:
+    'Case studies by Atharva Naik: NewsAI (multi-agent LangGraph platform), Chainvoice v2 and the ThruBox encrypted relay from Google Summer of Code 2026, and an internal RAG assistant at TCS.',
   keywords: [
     'AI engineering portfolio projects',
     'LangGraph project examples',
@@ -20,13 +21,14 @@ export const metadata: Metadata = {
   ],
   openGraph: {
     title: 'Projects | Atharva Naik',
-    description: 'Explore AI-powered projects including conversational AI companions, news aggregation platforms, and developer tools.',
+    description:
+      'NewsAI, Chainvoice v2, ThruBox and more: what I built, my role, and verifiable results.',
     type: 'website',
-    url: `${baseUrl}/projects`,
+    url: `${baseUrl}/projects`
   },
   alternates: {
-    canonical: `${baseUrl}/projects`,
-  },
+    canonical: `${baseUrl}/projects`
+  }
 }
 
 export default function ProjectsPage() {
@@ -43,22 +45,27 @@ export default function ProjectsPage() {
         '@type': 'ListItem',
         position: index + 1,
         url: `${baseUrl}/projects/${project.id}`,
-        name: project.name,
-      })),
-    },
+        name: project.name
+      }))
+    }
   }
 
   return (
     <>
       <script
-        type="application/ld+json"
+        type='application/ld+json'
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
       />
       <PageTransition>
         <section className='pb-24 pt-24 md:pt-40'>
           <div className='container max-w-3xl'>
             <Breadcrumbs items={[{ label: 'Projects', href: '/projects' }]} />
-            <h1 className='title mb-12'>Projects</h1>
+            <h1 className='title'>Projects</h1>
+            <p className='mb-12 mt-3 text-muted-foreground'>
+              Each card says what the problem was, what I did, and what shipped.
+              Open a case study for the architecture and the decisions behind
+              it.
+            </p>
 
             <Projects projects={projects} />
           </div>

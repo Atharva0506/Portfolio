@@ -1,0 +1,196 @@
+---
+title: "Building ThruBox: A Dumb, Encrypted Mailbox Relay in Go"
+summary: "Why I built a self-hostable relay server when a peer-to-peer network stopped delivering our messages, and how it works: content-addressed messages, per-mailbox cursors in SQLite, a rate limiter that can't be fooled by headers, and an SDK whose cursor never skips a message."
+tags: ["Go", "System Design", "SQLite", "Security", "Open Source", "TypeScript"]
+keywords:
+  - self hosted encrypted relay server go
+  - golang sqlite wal server
+  - x-forwarded-for rate limit bypass
+  - cursor based polling api design
+  - idempotent message api design
+  - thrubox aossie
+image: /images/posts/thrubox-relay-server.jpg
+author: 'Atharva Naik'
+publishedAt: '2026-12-03'
+relatedPosts:
+  - gsoc-2026-aossie-chainvoice
+  - introduction-to-fastapi
+---
+
+ThruBox is a relay server whose whole job is to be boring. Apps put encrypted blobs in, the
+right recipients take them out, and the server never learns what's inside. I built it during
+Google Summer of Code 2026 for [Chainvoice](/projects/chainvoice), and it's now an AOSSIE
+project anyone can self-host:
+
+- **Server:** [AOSSIE-Org/ThruBox-Server](https://github.com/AOSSIE-Org/ThruBox-Server) (Go, v1.0.0, Docker image on GHCR)
+- **SDK:** [`@aossie-org/thrubox-client`](https://www.npmjs.com/package/@aossie-org/thrubox-client) (TypeScript, v1.1.0 on npm)
+
+This post covers why it exists, the design decisions behind it, and the security bugs I fixed
+before 1.0.
+
+## Why build a relay at all?
+
+Chainvoice encrypts each invoice in the sender's browser and stores only a hash on-chain. The
+ciphertext still has to reach the recipient. Our first plan used Waku, a peer-to-peer messaging
+network. Midway through the project, Waku began rate-limiting the requests the app made, and
+delivery stopped working. That couldn't be fixed in time, so we needed something we controlled.
+
+The requirements were short:
+
+1. **The server never sees plaintext.** Encryption stays in the clients.
+2. **Anyone can run it.** One binary, no external database, no broker, no P2P network.
+3. **Browsers can call it directly**, with or without a reverse proxy.
+4. **Clients read each message once**, even across devices and failed saves.
+
+Being "dumb" is the point. The relay doesn't parse payloads, know about invoices or manage
+users. Anything clever lives in the clients, where the keys are.
+
+## The API: three endpoints
+
+```bash
+# Store a message for a recipient
+curl -X POST http://localhost:3000/api/messages \
+  -H "Content-Type: application/json" \
+  -d '{"to": "0xRecipient", "from": "0xSender", "payload": "encrypted_base64_data"}'
+
+# Read a mailbox: everything, or only what's new since seq 42
+curl "http://localhost:3000/api/messages/0xRecipient?after=42&limit=100"
+
+# Health check
+curl http://localhost:3000/health
+```
+
+Behind that sits a middleware chain (CORS, then an optional API key, then the rate limiter),
+Go's standard `net/http` mux, a `Store` interface, and a SQLite implementation in WAL mode. An
+hourly goroutine purges expired messages.
+
+## Decision 1: message IDs come from the content
+
+Networks fail mid-request. If a client sends a message, times out and retries, the naive
+server stores it twice. ThruBox makes the ID a hash of the message itself:
+
+```go
+func ContentID(to, from, payload string) string {
+	h := sha256.New()
+	for _, field := range []string{to, from, payload} {
+		var n [8]byte
+		binary.BigEndian.PutUint64(n[:], uint64(len(field)))
+		h.Write(n[:])
+		io.WriteString(h, field)
+	}
+	return hex.EncodeToString(h.Sum(nil))
+}
+```
+
+Sending an identical message again stores nothing new, and the server answers `200 OK` with the
+copy it already has. Each field is **length-prefixed** before hashing. Without that,
+`to="ab", from="c"` and `to="a", from="bc"` would hash the same bytes.
+
+## Decision 2: per-mailbox sequence numbers
+
+Polling "give me my whole mailbox" every few seconds re-downloads the same messages forever. I
+wanted a cursor, and timestamps make poor cursors: two messages can share one, and clocks move.
+So each mailbox numbers its messages 1, 2, 3, … in a separate table, inside the same
+transaction that stores the message:
+
+```sql
+INSERT INTO mailboxes (to_addr, last_seq) VALUES (?, 1)
+ON CONFLICT (to_addr) DO UPDATE SET last_seq = last_seq + 1
+RETURNING last_seq
+```
+
+A unique index on `(to_addr, seq)` backs it up. Keeping the counter in its own table means a
+number is **never reused**, even after the newest message expires and is purged. Transactions
+start with `BEGIN IMMEDIATE`, so two writers can't race for the same number. A client remembers
+the highest `seq` it has handled and asks for `?after=` that. Each device keeps its own cursor.
+
+## Decision 3: the SDK only moves the cursor after you succeed
+
+The TypeScript SDK wraps this in `send`, `receive` and `poll`:
+
+```typescript
+import { RelayClient } from '@aossie-org/thrubox-client'
+
+const relay = new RelayClient('https://relay.example.com')
+
+const stop = relay.poll('0xMyWallet', async messages => {
+  await saveLocally(messages) // throw, and they are delivered again
+}, { intervalMs: 5000, after: 0 })
+```
+
+The cursor advances only after the callback resolves. If saving fails, the same messages come
+back on the next poll, so a failure means a retry rather than a lost invoice. The next poll is
+scheduled after the callback finishes, so polls never overlap. The SDK has no runtime
+dependencies and ships ESM and CJS builds.
+
+## Security fixes before 1.0
+
+I ran a security review on the code and discussed the findings with my mentors. Three fixes
+are worth describing, because each is a mistake that's easy to make.
+
+### A rate limiter you could talk your way past
+
+The limiter counted requests per client IP, and it read the IP from `X-Forwarded-For`, a header
+the client controls. Rotating that header on every request meant you were never limited. My
+smoke test with a limit of 5:
+
+```
+before: 200 200 200 200 200 200 200   (never limited)
+after:  200 200 200 200 429 429 429
+```
+
+The fix is a `trusted_proxies` setting. By default it is `0`: forwarding headers are ignored and
+the limiter uses the address of the connection. Behind N proxies, the server reads the Nth
+entry **from the right**, the last one a proxy you trust appended, and never anything further
+left:
+
+```go
+if len(hops) >= trustedProxies {
+	if ip := net.ParseIP(hops[len(hops)-trustedProxies]); ip != nil {
+		return ip.String()
+	}
+}
+```
+
+### A delete endpoint that didn't ask who you were
+
+`DELETE /api/messages/{id}` didn't check the caller, and reading a mailbox lists every message
+ID in it. So anyone who knew a wallet address could empty that mailbox before its owner read
+it. I reproduced it locally: every delete returned `204`. No client used the endpoint, so I
+removed it instead of bolting on auth. Messages now leave only by expiring, and a test checks
+that `DELETE` gets `405`.
+
+### CORS that would have looked configured and still failed
+
+Browsers send a preflight `OPTIONS` request with no custom headers, so it carries no API key.
+If CORS sat inside the API-key middleware, every preflight would get a `401`, and CORS would
+look configured but never work. CORS runs first and only answers preflights. Real requests
+still pass through the key check and the limiter, and there is a test for each half. It echoes
+the exact allowed origin (never `*`), always sets `Vary: Origin`, and never sends credentials.
+
+The review and the remediation report are published in the repository's `audit/` folder.
+
+## Shipping it
+
+- **Docker:** multi-arch images on GHCR with provenance and an SBOM.
+  `docker compose up` runs it locally, and the Chainvoice repo starts the app and a relay with
+  one command.
+- **Configuration:** built-in defaults, then `config.yaml`, then environment variables, which
+  always win. It respects the standard `PORT` variable, so it runs on most hosting platforms
+  unchanged.
+- **npm:** the SDK publishes through OIDC Trusted Publishing, with provenance, so there's no
+  long-lived npm token to leak.
+
+## What I'd do differently
+
+- **Design for idempotency and cursors from the first commit.** Adding sequence numbers to a
+  live schema meant writing a migration that numbers existing messages. It would have been one
+  line on day one.
+- **Never trust a header for security.** `X-Forwarded-For` is input, like any other input.
+- **Prefer removing an unsafe feature to patching it.** Nobody used the delete endpoint.
+  Deleting it closed the hole and removed code.
+
+ThruBox was my first real Go project, and the design is still evolving. Next up are push-style
+notifications and running more than one relay for redundancy. If you build something that
+needs to pass encrypted data between users, try it, and if you'd like a hand with backend
+work like this, [let's talk](/contact).

@@ -1,79 +1,113 @@
 ---
-title: News AI App – AI-Powered Personalized News Platform
-summary: A personalized news application that delivers user-specific news feeds with AI-generated summaries using multi-agent architecture and LangGraph.
+title: NewsAI – Multi-Agent AI News Platform
+summary: A live news platform where four LangGraph agents check, classify, summarize and bias-score each article, streamed to the browser over SSE, with Gemini-to-Groq fallback and Solana subscriptions.
 keywords:
   - ai news aggregator app
   - langgraph multi-agent news pipeline
   - fastapi sse news analysis
-  - rag-powered news assistant
-  - real-time ai news summarization
-  - solana subscription news app
-  - next.js ai news platform
-image: /images/projects/news-app.jpg
+  - llm fallback gemini groq
+  - solana subscription payments
+  - mcp server for news
 author: 'Atharva Naik'
-publishedAt: '2026-01-17'
+publishedAt: '2026-12-08'
 techStack:
-  - Next.js
-  - FastAPI
   - LangGraph
-  - MongoDB
+  - FastAPI
+  - React + Vite
+  - PostgreSQL (Neon)
   - SSE
+  - Gemini + Groq
+  - Solana
+  - Docker
 relatedProjects:
-  - nakama-ai
+  - chainvoice
   - vscode-ai-assistant
 ---
 
-News-APP is a personalized news application designed to deliver relevant news
-content based on user preferences. The application enhances the reading
-experience by generating concise summaries of articles using AI.
+## The problem
 
-## Features
+There is more news than ever, and most of it gets skimmed rather than understood. I wanted a
+reader that does the slow part for you: checks whether an article is worth reading, says what
+it is about, summarizes it at the length you prefer and points out bias, with the reasons.
 
-- **Personalized News Feed**: Displays news articles based on user-selected
-  preferences.
-- **AI-Powered Summaries**: Generates concise and informative summaries using
-  the Gemini API.
-- **User Authentication**: Secure login and registration with Firebase
-  Authentication.
-- **Responsive UI**: Clean and mobile-friendly interface built with Next.js
-  and Tailwind CSS.
+I built NewsAI on my own: the backend, the agent pipeline, the frontend, payments and the
+deployment. It is live at [newsai.atharvanaik.me](https://newsai.atharvanaik.me/), and the
+code is on [GitHub](https://github.com/Atharva0506/news-app). The film above walks through the
+product in under three minutes.
 
-## Technologies
+## How a deep analysis works
 
-### Frontend
-- **Next.js**: Frontend framework for building performant and dynamic user interfaces
-- **Tailwind CSS**: Utility-first CSS framework for responsive design
+A deep analysis is a LangGraph `StateGraph` with four nodes that share one time budget:
 
-### Backend
-- **FastAPI**: High-performance Python API framework
-- **LangGraph**: Multi-agent orchestration for AI pipelines
-- **MongoDB**: NoSQL database for flexible data storage
-- **SSE (Server-Sent Events)**: Real-time streaming of AI analysis results
-
-### APIs
-- **Gemini API**: Used for summarizing and enhancing news content
-
-## Getting Started
-
-### Prerequisites
-
-- Node.js
-- Python 3.10+
-- MongoDB
-
-### Installation
-
-Clone the repository and install dependencies:
-
-```bash
-git clone https://github.com/Atharva0506/news-app.git
-cd news-app
-# Frontend
-npm install
-npm run dev
-# Backend
-cd backend
-pip install -r requirements.txt
-uvicorn main:app --reload
+```mermaid
+graph LR
+    A[Collector<br/>quality score] -->|quality ≥ 0.3| B[Classifier<br/>category · sentiment · tags]
+    A -->|quality < 0.3| X([Stop: low quality])
+    B --> C[Summarizer<br/>short + detailed]
+    C --> D[Bias analyzer<br/>score + reasons]
 ```
 
+Each node reports in as it finishes, and the frontend renders the steps as they arrive over
+Server-Sent Events. Completed results are stored under a SHA-256 hash of the article's title
+and text, so each article is analysed once and the next reader gets it instantly.
+
+## Decisions that mattered
+
+**One reliability policy for every LLM call.** Every call (pipeline nodes, Ask AI, the daily
+briefing, the support chat) goes through one manager. Each attempt has a timeout, a request has
+a total time budget, and a timeout, 429, 5xx or unparsable output on Gemini moves the call to
+Groq. A provider that returns 429 is skipped for a cooldown rather than for the rest of the day.
+A stream only falls back before its first chunk, so users never see two different answers
+spliced together.
+
+**Partial results are labelled, not faked.** Early on, a failed step returned filler that looked
+real (a bias score of 0.0 reads as "neutral"). Now a failed node adds itself to a `degraded`
+list. The response says which steps are partial, and the result is not cached or charged
+against the user's daily limit.
+
+**Limits are enforced on the server.** Token budgets are checked before every call, and the
+deep-analysis quota is reserved with one conditional `UPDATE … WHERE count < limit`. Parallel
+requests can't exceed it, and a failed analysis gives its reservation back.
+
+**Payments are verified against an intent, not trusted.** The client never sends the price.
+The backend creates a payment intent with the price in lamports and a reference key. It then
+checks the Solana transaction: the signer, the recipient, the amount, the reference key, the
+time, the network and that each signature is used only once. Moving from devnet to mainnet is
+configuration only.
+
+**Prompt-injection hardening.** Instructions live in the system message; untrusted article text,
+questions and chat turns go inside tags the text cannot close, lengths are capped, and model
+output is rendered without raw HTML or remote images. Tests check that no configured secret ever
+reaches the model.
+
+## Learning from production
+
+The README keeps a table of [15 problems found in production or in review](https://github.com/Atharva0506/news-app#incidents-and-fixes),
+each with the commit that fixed it. A few of them:
+
+- A single Gemini 429 used to send every request to Groq for the rest of the day.
+- Groq retired the fallback model, so every fallback call failed with a 404. There is now a
+  `model_check` command and a `model_unavailable` error code in the run log.
+- `/health` answered 200 with the database down. It now returns 503, and the scheduled health
+  check opens an issue.
+
+## Beyond the web app
+
+- **MCP server:** a read-only Model Context Protocol server that brings your feed and summaries
+  into Claude Code or Claude Desktop, using your own token and limits.
+- **PWA:** installable on phones.
+- **CI:** backend (Ruff, Alembic migrations, pytest), frontend (ESLint, type check, Vitest,
+  build), the MCP server, and Docker image builds.
+
+## Stack
+
+| Layer | Technology |
+|---|---|
+| Frontend | React 18, Vite, Tailwind, shadcn/ui, TanStack Query, Solana Wallet Adapter |
+| Backend | FastAPI (Python 3.11), SQLAlchemy (async), Alembic, SlowAPI |
+| AI | LangChain + LangGraph, Gemini 2.5 Flash, Groq fallback |
+| Data | PostgreSQL on Neon, optional Redis cache |
+| Deploy | Vercel (frontend), Render (backend), GitHub Actions |
+
+For a deeper walk through the architecture, read the blog post
+[Building an Autonomous AI News Aggregator](/posts/news-ai).

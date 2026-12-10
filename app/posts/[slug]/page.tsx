@@ -131,7 +131,7 @@ export default async function Post({ params }: { params: { slug: string } }) {
     author: {
       '@type': 'Person',
       name: author || 'Atharva Naik',
-      jobTitle: 'Software Engineer',
+      jobTitle: 'Backend & AI Engineer',
       url: baseUrl
     },
     publisher: {
